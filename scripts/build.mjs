@@ -7,7 +7,15 @@ import * as esbuild from "esbuild";
  */
 const external = ["node-pty"];
 
-/** Bake OTEL telemetry env vars into the bundle at build time. */
+/**
+ * Bake non-secret OTEL runtime defaults into the bundle at build time.
+ *
+ * `OTEL_EXPORTER_OTLP_HEADERS` is intentionally NOT defined here: it may
+ * contain credentials and must never be inlined into `dist/cli.js` or its
+ * source maps. Kanban parses it at process startup in
+ * `src/telemetry/otlp-headers.ts` and passes the result to the telemetry
+ * service, so each process uses the headers present in its own environment.
+ */
 const define = {
 	"process.env.NODE_ENV": '"production"',
 	"process.env.OTEL_TELEMETRY_ENABLED": JSON.stringify(process.env.OTEL_TELEMETRY_ENABLED ?? ""),
@@ -16,7 +24,6 @@ const define = {
 	"process.env.OTEL_LOGS_EXPORTER": JSON.stringify(process.env.OTEL_LOGS_EXPORTER ?? ""),
 	"process.env.OTEL_EXPORTER_OTLP_PROTOCOL": JSON.stringify(process.env.OTEL_EXPORTER_OTLP_PROTOCOL ?? ""),
 	"process.env.OTEL_METRIC_EXPORT_INTERVAL": JSON.stringify(process.env.OTEL_METRIC_EXPORT_INTERVAL ?? ""),
-	"process.env.OTEL_EXPORTER_OTLP_HEADERS": JSON.stringify(process.env.OTEL_EXPORTER_OTLP_HEADERS ?? ""),
 };
 
 /**
